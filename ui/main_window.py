@@ -38,6 +38,136 @@ HISTORY_COLUMNS = [
     'history_col_url',
 ]
 
+# Dark theme stylesheet. The palette alone is not enough on Windows, where the
+# native style keeps drawing light backgrounds (white text on white = unreadable).
+DARK_STYLESHEET = """
+QMainWindow, QDialog {
+    background-color: #353535;
+}
+QWidget {
+    background-color: #353535;
+    color: #ffffff;
+}
+QLabel, QCheckBox, QGroupBox, QTabWidget {
+    background-color: transparent;
+}
+QTabWidget::pane {
+    background-color: #353535;
+    border: 1px solid #444444;
+}
+QTabBar::tab {
+    background-color: #353535;
+    color: #ffffff;
+    padding: 6px 12px;
+    border: 1px solid #444444;
+    border-bottom: none;
+}
+QTabBar::tab:selected {
+    background-color: #2a2a2a;
+}
+QGroupBox {
+    border: 1px solid #555555;
+    border-radius: 4px;
+    margin-top: 10px;
+    padding-top: 10px;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 8px;
+    padding: 0 4px;
+}
+QPushButton {
+    background-color: #454545;
+    border: 1px solid #666666;
+    border-radius: 4px;
+    padding: 5px 12px;
+}
+QPushButton:hover {
+    background-color: #505050;
+}
+QPushButton:pressed {
+    background-color: #2a82da;
+}
+QPushButton:disabled {
+    color: #7f7f7f;
+    background-color: #3a3a3a;
+}
+QLineEdit, QTextEdit, QListWidget, QTableWidget, QComboBox, QSpinBox {
+    background-color: #191919;
+    border: 1px solid #555555;
+    color: #ffffff;
+    selection-background-color: #2a82da;
+}
+QComboBox::drop-down {
+    border: none;
+}
+QComboBox QAbstractItemView {
+    background-color: #191919;
+    color: #ffffff;
+    selection-background-color: #2a82da;
+}
+QHeaderView::section {
+    background-color: #353535;
+    color: #ffffff;
+    border: 1px solid #444444;
+}
+QTableWidget {
+    gridline-color: #444444;
+}
+QProgressBar {
+    background-color: #191919;
+    border: 1px solid #555555;
+    border-radius: 4px;
+    text-align: center;
+}
+QProgressBar::chunk {
+    background-color: #2a82da;
+}
+QMenuBar {
+    background-color: #353535;
+}
+QMenuBar::item:selected {
+    background-color: #2a82da;
+}
+QMenu {
+    background-color: #353535;
+    border: 1px solid #555555;
+}
+QMenu::item:selected {
+    background-color: #2a82da;
+}
+QStatusBar {
+    background-color: #353535;
+}
+QToolTip {
+    color: #ffffff;
+    background-color: #2a2a2a;
+    border: 1px solid #767676;
+}
+QScrollBar:vertical {
+    background: #2a2a2a;
+    width: 12px;
+}
+QScrollBar::handle:vertical {
+    background: #555555;
+    min-height: 20px;
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0;
+}
+QScrollBar:horizontal {
+    background: #2a2a2a;
+    height: 12px;
+}
+QScrollBar::handle:horizontal {
+    background: #555555;
+    min-width: 20px;
+}
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    height: 0;
+}
+"""
+
 
 class DownloadThread(QThread):
     """Thread for downloading videos to keep UI responsive."""
@@ -142,31 +272,46 @@ class MainWindow(QMainWindow):
         self.quality_label = None
         self.format_label = None
 
-        self._init_ui()
         self._apply_dark_theme()
+        self._init_ui()
         self._update_language()
 
     def _apply_dark_theme(self) -> None:
-        """Apply dark theme to the application."""
-        app = QApplication.instance()
-        palette = QPalette()
+        """Apply the Fusion dark theme to the application.
 
-        # Set dark theme colors
-        palette.setColor(QPalette.Window, QColor(53, 53, 53))
+        The Fusion style is forced because the native Windows style ignores
+        most palette colors, leaving tabs, combo boxes and scrollbars light.
+        """
+        app = QApplication.instance()
+        if app is None:
+            return
+
+        app.setStyle("Fusion")
+
+        dark = QColor(53, 53, 53)
+        disabled = QColor(127, 127, 127)
+
+        palette = QPalette()
+        palette.setColor(QPalette.Window, dark)
         palette.setColor(QPalette.WindowText, Qt.white)
         palette.setColor(QPalette.Base, QColor(25, 25, 25))
-        palette.setColor(QPalette.AlternateBase, QColor(53, 53, 53))
-        palette.setColor(QPalette.ToolTipBase, Qt.white)
+        palette.setColor(QPalette.AlternateBase, dark)
+        palette.setColor(QPalette.ToolTipBase, QColor(42, 42, 42))
         palette.setColor(QPalette.ToolTipText, Qt.white)
         palette.setColor(QPalette.Text, Qt.white)
-        palette.setColor(QPalette.Button, QColor(53, 53, 53))
+        palette.setColor(QPalette.PlaceholderText, disabled)
+        palette.setColor(QPalette.Button, dark)
         palette.setColor(QPalette.ButtonText, Qt.white)
         palette.setColor(QPalette.BrightText, Qt.red)
         palette.setColor(QPalette.Link, QColor(42, 130, 218))
         palette.setColor(QPalette.Highlight, QColor(42, 130, 218))
         palette.setColor(QPalette.HighlightedText, Qt.black)
+        palette.setColor(QPalette.Disabled, QPalette.WindowText, disabled)
+        palette.setColor(QPalette.Disabled, QPalette.Text, disabled)
+        palette.setColor(QPalette.Disabled, QPalette.ButtonText, disabled)
 
         app.setPalette(palette)
+        app.setStyleSheet(DARK_STYLESHEET)
 
     def _init_ui(self) -> None:
         """Initialize the user interface."""
