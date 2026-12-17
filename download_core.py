@@ -1,7 +1,8 @@
 """Download core for Video Downloader application.
 
 This module contains the yt-dlp logic shared by the CLI and the GUI:
-quality/format options, playlist handling and download history recording.
+quality/format options, authentication, playlist handling and download
+history recording.
 """
 
 import os
@@ -10,6 +11,13 @@ from typing import Any, Callable, Dict, List, Optional
 
 from history import STATUS_FAILED, HistoryEntry, get_history
 from logger import get_logger
+from settings import (
+    AUTH_BROWSER,
+    AUTH_COOKIES_FILE,
+    AUTH_PASSWORD,
+    Settings,
+    get_settings,
+)
 
 # Quality options mapping, used when ffmpeg can merge separate video and audio
 # streams (YouTube serves its higher qualities only as separate streams)
@@ -65,6 +73,13 @@ AUDIO_M4A_SELECTOR = "bestaudio[ext=m4a]/bestaudio/best"
 # can be merged without re-encoding (resolution and fps still come first)
 PREFERRED_EXT_SORT = {"mp4": "ext:mp4:m4a", "webm": "ext:webm:webm"}
 
+# Sort field choosing H.264 (the most compatible codec) over AV1/VP9
+H264_SORT = "vcodec:h264"
+
+# Output formats the H.264 preference applies to (WebM cannot hold H.264, AVI
+# is re-encoded anyway)
+H264_FORMATS = ("auto", "mp4", "mkv")
+
 # Output file name of a single video
 VIDEO_TEMPLATE = "%(title)s.%(ext)s"
 
@@ -75,13 +90,23 @@ PLAYLIST_TEMPLATE = os.path.join(
 )
 
 
-def ffmpeg_available() -> bool:
-    """Tell whether ffmpeg is installed and can be found in the PATH.
+def ffmpeg_available(location: Optional[str] = None) -> bool:
+    """Tell whether ffmpeg can be found.
+
+    Args:
+        location: ffmpeg executable or the folder containing it; the PATH is
+            searched when empty. None uses the location of the settings.
 
     Returns:
         True if the ffmpeg executable is available, False otherwise
     """
-    return shutil.which("ffmpeg") is not None
+    if location is None:
+        location = get_settings().ffmpeg_location
+    if not location:
+        return shutil.which("ffmpeg") is not None
+    if os.path.isdir(location):
+        return shutil.which("ffmpeg", path=location) is not None
+    return os.path.isfile(location)
 
 
 def format_selector(
@@ -110,7 +135,9 @@ def format_selector(
     return options.get(quality, options["best"])
 
 
-def conversion_options(output_format: str, has_ffmpeg: bool) -> Dict[str, Any]:
+def conversion_options(
+    output_format: str, has_ffmpeg: bool, prefer_h264: bool = False
+) -> Dict[str, Any]:
     """Build the yt-dlp options converting a download to an output format.
 
     Audio formats extract the audio track; video formats merge the streams
@@ -118,13 +145,19 @@ def conversion_options(output_format: str, has_ffmpeg: bool) -> Dict[str, Any]:
     AVI cannot hold the YouTube codecs, so the streams are merged into MKV
     and then re-encoded to AVI.
 
+    With ``prefer_h264`` H.264 video is chosen before resolution, for
+    compatibility with older players (on YouTube H.264 stops at 1080p).
+
     Args:
         output_format: Output format (auto, mp4, webm, mkv, avi, mp3, m4a, wav)
         has_ffmpeg: Whether ffmpeg is available (every conversion needs it)
+        prefer_h264: Prefer H.264 video for auto, mp4 and mkv
 
     Returns:
         Options to add to the yt-dlp options, empty when nothing to convert
     """
+    h264_sort = [H264_SORT] if prefer_h264 and output_format in H264_FORMATS else []
+
     if output_format in AUDIO_FORMATS:
         if not has_ffmpeg:
             return {}
@@ -139,13 +172,14 @@ def conversion_options(output_format: str, has_ffmpeg: bool) -> Dict[str, Any]:
         }
 
     if output_format not in VIDEO_FORMATS:
-        return {}
+        return {"format_sort": [*h264_sort, "res", "fps"]} if h264_sort else {}
 
     options: Dict[str, Any] = {
         "merge_output_format": "mkv" if output_format == "avi" else output_format
     }
-    if output_format in PREFERRED_EXT_SORT:
-        options["format_sort"] = ["res", "fps", PREFERRED_EXT_SORT[output_format]]
+    ext_sort = [PREFERRED_EXT_SORT[output_format]] if output_format in PREFERRED_EXT_SORT else []
+    if h264_sort or ext_sort:
+        options["format_sort"] = [*h264_sort, "res", "fps", *ext_sort]
     if has_ffmpeg:
         # MKV holds any codec: a remux (stream copy) is enough
         key = "FFmpegVideoRemuxer" if output_format == "mkv" else "FFmpegVideoConvertor"
@@ -167,6 +201,43 @@ def conversion_needs_missing_ffmpeg(output_format: str) -> bool:
     )
 
 
+def auth_options(settings: Settings) -> Dict[str, Any]:
+    """Build the yt-dlp options logging in to premium sites.
+
+    Args:
+        settings: Settings with the authentication method and credentials
+
+    Returns:
+        Options to add to the yt-dlp options, empty when no authentication
+        is configured (or its data is incomplete)
+    """
+    if settings.auth_method == AUTH_BROWSER:
+        # (browser, profile, keyring, container)
+        return {"cookiesfrombrowser": (settings.cookies_browser, None, None, None)}
+    if settings.auth_method == AUTH_COOKIES_FILE and settings.cookies_file:
+        return {"cookiefile": settings.cookies_file}
+    if settings.auth_method == AUTH_PASSWORD and settings.username:
+        return {"username": settings.username, "password": settings.password}
+    return {}
+
+
+def password_required(settings: Optional[Settings] = None) -> bool:
+    """Tell whether the password must be asked before downloading.
+
+    Args:
+        settings: Settings to check (default: current settings)
+
+    Returns:
+        True if the password login is configured but no password is known
+    """
+    settings = settings or get_settings()
+    return (
+        settings.auth_method == AUTH_PASSWORD
+        and bool(settings.username)
+        and not settings.password
+    )
+
+
 def build_ydl_options(
     download_dir: str,
     quality: str = "best",
@@ -174,6 +245,7 @@ def build_ydl_options(
     playlist: bool = False,
     progress_hook: Optional[Callable[[dict], None]] = None,
     quiet: bool = False,
+    settings: Optional[Settings] = None,
 ) -> Dict[str, Any]:
     """Build the yt-dlp options for a download.
 
@@ -184,12 +256,15 @@ def build_ydl_options(
         playlist: Download every video of a playlist URL instead of one video
         progress_hook: Function called by yt-dlp with the download progress
         quiet: Hide yt-dlp console output and warnings
+        settings: ffmpeg location, H.264 preference and authentication
+            (default: current settings)
 
     Returns:
         Options dictionary for yt_dlp.YoutubeDL
     """
+    settings = settings or get_settings()
     template = PLAYLIST_TEMPLATE if playlist else VIDEO_TEMPLATE
-    has_ffmpeg = ffmpeg_available()
+    has_ffmpeg = ffmpeg_available(settings.ffmpeg_location)
     if not has_ffmpeg:
         get_logger().warning(
             "ffmpeg not found: only pre-merged formats can be downloaded "
@@ -209,12 +284,16 @@ def build_ydl_options(
     if playlist:
         options["ignoreerrors"] = True
 
+    if settings.ffmpeg_location:
+        options["ffmpeg_location"] = settings.ffmpeg_location
+
     # Add format conversion if specified
     if output_format != "auto" and not has_ffmpeg:
         get_logger().warning(
             f"ffmpeg not found: the download cannot be converted to {output_format}"
         )
-    options.update(conversion_options(output_format, has_ffmpeg))
+    options.update(conversion_options(output_format, has_ffmpeg, settings.prefer_h264))
+    options.update(auth_options(settings))
 
     return options
 

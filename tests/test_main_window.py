@@ -457,3 +457,49 @@ class TestHistoryTab:
         ]
         assert window.clear_history_button.text() == strings["history_clear"]
         assert self._row(window, 0)[2] == strings["history_status_completed"]
+
+
+class TestPasswordPrompt:
+    """Test cases for the password asked before a GUI download."""
+
+    @pytest.fixture
+    def password_login(self):
+        """Configure the username and password login without a password."""
+        from settings import AUTH_PASSWORD, get_settings
+
+        settings = get_settings()
+        settings.auth_method = AUTH_PASSWORD
+        settings.username = "user"
+        return settings
+
+    def test_password_asked_before_download(self, window, password_login):
+        """Test that the entered password is kept and the download starts."""
+        window.urls = ["https://youtube.com/test"]
+        with (
+            patch.object(
+                main_window.QInputDialog, "getText", return_value=("secret", True)
+            ) as ask,
+            patch.object(main_window, "DownloadThread") as thread,
+        ):
+            window._start_download()
+
+        ask.assert_called_once()
+        thread.return_value.start.assert_called_once()
+        assert password_login.password == "secret"
+        assert window.settings_panel.password_edit.text() == "secret"
+
+    def test_cancel_does_not_download(self, window, password_login):
+        """Test that cancelling the password prompt does not start a download."""
+        window.urls = ["https://youtube.com/test"]
+        with (
+            patch.object(main_window.QInputDialog, "getText", return_value=("", False)),
+            patch.object(main_window, "DownloadThread") as thread,
+        ):
+            window._start_download()
+
+        thread.assert_not_called()
+        assert window.download_button.isEnabled()
+
+    def test_settings_panel_in_settings_tab(self, window):
+        """Test that the settings tab contains the download settings panel."""
+        assert window.settings_panel.auth_group.title() == "Authentication (premium sites)"

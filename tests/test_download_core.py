@@ -100,7 +100,7 @@ class TestBuildOptions:
 
     def test_without_ffmpeg_uses_pre_merged_formats(self, monkeypatch):
         """Test that without ffmpeg no format needing a merge is requested."""
-        monkeypatch.setattr(download_core, "ffmpeg_available", lambda: False)
+        monkeypatch.setattr(download_core, "ffmpeg_available", lambda *args: False)
 
         for quality in QUALITY_OPTIONS:
             options = build_ydl_options("downloads", quality)
@@ -205,7 +205,7 @@ class TestConversion:
     @pytest.mark.parametrize("output_format", [*AUDIO_FORMATS, *VIDEO_FORMATS])
     def test_without_ffmpeg_no_postprocessor(self, monkeypatch, output_format):
         """Test that without ffmpeg no conversion that would fail is requested."""
-        monkeypatch.setattr(download_core, "ffmpeg_available", lambda: False)
+        monkeypatch.setattr(download_core, "ffmpeg_available", lambda *args: False)
 
         options = build_ydl_options("downloads", "best", output_format)
 
@@ -215,7 +215,7 @@ class TestConversion:
     @pytest.mark.parametrize("output_format", AUDIO_FORMATS)
     def test_without_ffmpeg_audio_prefers_m4a(self, monkeypatch, output_format):
         """Test that without ffmpeg audio formats download the native m4a."""
-        monkeypatch.setattr(download_core, "ffmpeg_available", lambda: False)
+        monkeypatch.setattr(download_core, "ffmpeg_available", lambda *args: False)
 
         options = build_ydl_options("downloads", "best", output_format)
 
@@ -228,7 +228,7 @@ class TestConversion:
     @pytest.mark.parametrize("has_ffmpeg", [True, False])
     def test_conversion_needs_missing_ffmpeg(self, monkeypatch, has_ffmpeg):
         """Test the detection of conversions impossible without ffmpeg."""
-        monkeypatch.setattr(download_core, "ffmpeg_available", lambda: has_ffmpeg)
+        monkeypatch.setattr(download_core, "ffmpeg_available", lambda *args: has_ffmpeg)
 
         assert conversion_needs_missing_ffmpeg("auto") is False
         for output_format in (*AUDIO_FORMATS, *VIDEO_FORMATS):

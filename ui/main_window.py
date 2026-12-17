@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QPushButton, QLineEdit, QTextEdit, QLabel, QProgressBar,
     QListWidget, QFileDialog, QComboBox, QTabWidget, QMessageBox,
     QGroupBox, QSplitter, QDialog, QCheckBox, QTableWidget, QTableWidgetItem,
-    QAbstractItemView
+    QAbstractItemView, QScrollArea, QFrame, QInputDialog
 )
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QTextCursor, QPixmap, QPalette, QColor
@@ -21,10 +21,13 @@ from download_core import (
     build_ydl_options,
     conversion_needs_missing_ffmpeg,
     download_url,
+    password_required,
 )
 from history import get_history
 from logger import get_logger
 from lang import get_language_manager, _
+from settings import get_settings
+from ui.settings_panel import SettingsPanel
 from version import __version__
 
 COPYRIGHT = "© Copyright 2024-2026 Tuxxle - All rights reserved."
@@ -551,9 +554,22 @@ class MainWindow(QMainWindow):
         self._refresh_history()
 
     def _create_settings_tab(self) -> None:
-        """Create the settings tab."""
+        """Create the settings tab.
+
+        The settings are in a scroll area, so that they stay usable in a
+        small window; the Close button stays at the bottom right.
+        """
         settings_tab = QWidget()
-        layout = QVBoxLayout(settings_tab)
+        tab_layout = QVBoxLayout(settings_tab)
+
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        scroll_area.setWidget(content)
+        tab_layout.addWidget(scroll_area)
 
         # Language selection
         lang_group = QGroupBox(_('ui_language'))
@@ -573,6 +589,10 @@ class MainWindow(QMainWindow):
 
         lang_group.setLayout(lang_layout)
         layout.addWidget(lang_group)
+
+        # Download options and authentication
+        self.settings_panel = SettingsPanel()
+        layout.addWidget(self.settings_panel)
 
         # Sponsor button
         self.sponsor_button = QPushButton(_('ui_sponsor'))
@@ -603,7 +623,7 @@ class MainWindow(QMainWindow):
         self.close_button_settings.setStyleSheet("background-color: #dc3545; color: white;")
         self.close_button_settings.clicked.connect(self.close)
         close_layout.addWidget(self.close_button_settings)
-        layout.addLayout(close_layout)
+        tab_layout.addLayout(close_layout)
 
         self.tab_widget.addTab(settings_tab, _('menu_settings'))
 
@@ -700,6 +720,24 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, _('error'), str(e))
         self._refresh_history()
 
+    def _ask_password(self) -> bool:
+        """Ask the password of the configured username for this session.
+
+        Returns:
+            True if a password was entered, False if the user cancelled
+        """
+        username = get_settings().username
+        password, ok = QInputDialog.getText(
+            self,
+            _('auth_title'),
+            _('auth_password_prompt').format(username=username),
+            QLineEdit.EchoMode.Password,
+        )
+        if not ok or not password:
+            return False
+        self.settings_panel.set_password(password)
+        return True
+
     def _start_download(self) -> None:
         """Start the download process."""
         if not self.urls:
@@ -708,6 +746,9 @@ class MainWindow(QMainWindow):
 
         if self.download_thread and self.download_thread.isRunning():
             QMessageBox.information(self, _('info'), _('ui_downloading'))
+            return
+
+        if password_required() and not self._ask_password():
             return
 
         self.download_button.setEnabled(False)
@@ -841,6 +882,7 @@ class MainWindow(QMainWindow):
         self.refresh_history_button.setText(_('ui_refresh_logs'))
         self.clear_history_button.setText(_('history_clear'))
         self.close_button_history.setText(_('close'))
+        self.settings_panel.retranslate()
         self.history_table.setHorizontalHeaderLabels([_(key) for key in HISTORY_COLUMNS])
         self._refresh_history()
 

@@ -95,6 +95,12 @@ Video Downloader Help
 
 8. Sponsor:
    - Support the project with PayPal or Monero (QR code)
+
+9. Settings:
+   - ffmpeg location, if ffmpeg is not in the PATH
+   - Prefer H.264 video for maximum compatibility
+   - Authentication for premium sites: cookies from the browser,
+     cookies file or username and password (the password is never saved)
         ''',
         'usage_title': 'Usage Guide',
         'usage_content': '''
@@ -159,6 +165,20 @@ Video Downloader Help
 10. Sponsor:
    - Support the project with PayPal or Monero
    - The GUI shows a QR code for the Monero address
+
+11. External programs:
+   - Node.js (or Deno): required to download from YouTube
+   - ffmpeg: required for qualities above 360p on YouTube and for every
+     format conversion (winget install Gyan.FFmpeg)
+   - If ffmpeg is not in the PATH, set its location in the settings
+
+12. Premium sites and private videos:
+   - Choose the authentication method in the settings
+   - Cookies from the browser: log in to the site with the browser first,
+     then close the browser before downloading (Firefox is recommended)
+   - Cookies file: export a cookies.txt file (Netscape format)
+   - Username and password: the password is asked for every session and
+     never saved
         ''',
         'troubleshooting_title': 'Troubleshooting',
         'troubleshooting_content': '''
@@ -172,8 +192,9 @@ Common Issues and Solutions:
    - The reason of each failure is shown in the download history
 
 2. YouTube: "Requested format is not available":
-   - yt-dlp needs a JavaScript runtime (Deno) to read all YouTube formats
-   - Install Deno, or try another quality
+   - yt-dlp needs a JavaScript runtime to read all YouTube formats
+   - Install Node.js (https://nodejs.org) or Deno and restart the application
+   - Update yt-dlp: py -3.13 -m pip install --upgrade "yt-dlp[default]"
 
 3. Only one video of a playlist is downloaded:
    - Enable the playlist option before starting the download
@@ -199,6 +220,16 @@ Common Issues and Solutions:
 8. Permission errors:
    - Ensure you have write permissions for the download directory
    - Try running as administrator (Windows) or with sudo (Linux/Mac)
+
+9. Low quality or the file is not converted:
+   - ffmpeg is not installed or not found
+   - Install it (winget install Gyan.FFmpeg) or set its location in the
+     settings, then restart the application
+
+10. Premium, private or age-restricted videos:
+   - Configure the authentication in the settings
+   - "Could not copy Chrome cookie database": close the browser, or use
+     Firefox or a cookies file
 
 For more help:
 - Email: nsfr750@yandex.com
@@ -296,6 +327,34 @@ Thank you for your support!
         'history_col_url': 'URL',
         'history_status_completed': 'Completed',
         'history_status_failed': 'Failed',
+        'settings_download_options': 'Download options',
+        'settings_ffmpeg_location': 'ffmpeg location (empty = search the PATH):',
+        'settings_ffmpeg_found': 'ffmpeg: found',
+        'settings_ffmpeg_not_found': 'ffmpeg: not found (conversions and high qualities not available)',
+        'settings_select_ffmpeg': 'Select the ffmpeg executable',
+        'settings_clear': 'Clear',
+        'settings_prefer_h264': 'Prefer H.264 video (most compatible, max 1080p on YouTube)',
+        'settings_saved': 'Settings saved.',
+        'settings_path_default': '(PATH)',
+        'settings_path_not_found': 'File or folder not found: {path}',
+        'settings_menu_ffmpeg': 'ffmpeg location: {location}',
+        'settings_menu_h264': 'Prefer H.264: {value}',
+        'settings_menu_auth': 'Authentication: {method}',
+        'settings_enter_ffmpeg': 'ffmpeg executable or folder (empty = search the PATH): ',
+        'auth_title': 'Authentication (premium sites)',
+        'auth_method': 'Method:',
+        'auth_none': 'None',
+        'auth_browser': 'Cookies from browser',
+        'auth_cookies_file': 'Cookies file (cookies.txt)',
+        'auth_password': 'Username and password',
+        'auth_browser_label': 'Browser:',
+        'auth_browser_hint': 'Log in to the site with the browser, then close it before downloading. On Windows the cookies of Chrome/Edge often cannot be read: Firefox is recommended.',
+        'auth_cookies_file_label': 'Cookies file:',
+        'auth_select_cookies': 'Select the cookies file',
+        'auth_enter_cookies_file': 'Path of the cookies file (Netscape format): ',
+        'auth_username': 'Username:',
+        'auth_password_label': 'Password (not saved):',
+        'auth_password_prompt': 'Password for {username} (not saved): ',
     },
     'it': {
         'app_name': 'Video Downloader',
@@ -388,6 +447,12 @@ Aiuto Video Downloader
 
 8. Sponsor:
    - Supporta il progetto con PayPal o Monero (codice QR)
+
+9. Impostazioni:
+   - Percorso di ffmpeg, se ffmpeg non è nel PATH
+   - Preferenza per il video H.264, per la massima compatibilità
+   - Autenticazione per i siti premium: cookie dal browser, file dei
+     cookie oppure nome utente e password (la password non viene mai salvata)
         ''',
         'usage_title': "Guida all'Uso",
         'usage_content': '''
@@ -453,6 +518,20 @@ Aiuto Video Downloader
 10. Sponsor:
    - Supporta il progetto con PayPal o Monero
    - La GUI mostra un codice QR per l'indirizzo Monero
+
+11. Programmi esterni:
+   - Node.js (o Deno): necessario per scaricare da YouTube
+   - ffmpeg: necessario per le qualità oltre 360p su YouTube e per ogni
+     conversione di formato (winget install Gyan.FFmpeg)
+   - Se ffmpeg non è nel PATH, imposta il suo percorso nelle impostazioni
+
+12. Siti premium e video privati:
+   - Scegli il metodo di autenticazione nelle impostazioni
+   - Cookie dal browser: accedi prima al sito con il browser, poi chiudi
+     il browser prima di scaricare (si consiglia Firefox)
+   - File dei cookie: esporta un file cookies.txt (formato Netscape)
+   - Nome utente e password: la password viene chiesta a ogni sessione e
+     non viene mai salvata
         ''',
         'troubleshooting_title': 'Risoluzione dei Problemi',
         'troubleshooting_content': '''
@@ -466,9 +545,10 @@ Problemi comuni e soluzioni:
    - Il motivo di ogni errore è indicato nella cronologia download
 
 2. YouTube: "Requested format is not available":
-   - yt-dlp ha bisogno di un runtime JavaScript (Deno) per leggere tutti i
+   - yt-dlp ha bisogno di un runtime JavaScript per leggere tutti i
      formati di YouTube
-   - Installa Deno, oppure prova un'altra qualità
+   - Installa Node.js (https://nodejs.org) o Deno e riavvia l'applicazione
+   - Aggiorna yt-dlp: py -3.13 -m pip install --upgrade "yt-dlp[default]"
 
 3. Viene scaricato un solo video di una playlist:
    - Attiva l'opzione playlist prima di avviare il download
@@ -494,6 +574,16 @@ Problemi comuni e soluzioni:
 8. Errori di permessi:
    - Assicurati di avere i permessi di scrittura nella directory di download
    - Prova a eseguire come amministratore (Windows) o con sudo (Linux/Mac)
+
+9. Qualità bassa o file non convertito:
+   - ffmpeg non è installato o non viene trovato
+   - Installalo (winget install Gyan.FFmpeg) o imposta il suo percorso
+     nelle impostazioni, poi riavvia l'applicazione
+
+10. Video premium, privati o con limiti di età:
+   - Configura l'autenticazione nelle impostazioni
+   - "Could not copy Chrome cookie database": chiudi il browser, oppure
+     usa Firefox o un file dei cookie
 
 Per ulteriore aiuto:
 - Email: nsfr750@yandex.com
@@ -591,6 +681,34 @@ Grazie per il tuo supporto!
         'history_col_url': 'URL',
         'history_status_completed': 'Completato',
         'history_status_failed': 'Fallito',
+        'settings_download_options': 'Opzioni di download',
+        'settings_ffmpeg_location': 'Percorso di ffmpeg (vuoto = cerca nel PATH):',
+        'settings_ffmpeg_found': 'ffmpeg: trovato',
+        'settings_ffmpeg_not_found': 'ffmpeg: non trovato (conversioni e qualità alte non disponibili)',
+        'settings_select_ffmpeg': "Seleziona l'eseguibile di ffmpeg",
+        'settings_clear': 'Cancella',
+        'settings_prefer_h264': 'Preferisci video H.264 (più compatibile, max 1080p su YouTube)',
+        'settings_saved': 'Impostazioni salvate.',
+        'settings_path_default': '(PATH)',
+        'settings_path_not_found': 'File o cartella non trovati: {path}',
+        'settings_menu_ffmpeg': 'Percorso di ffmpeg: {location}',
+        'settings_menu_h264': 'Preferisci H.264: {value}',
+        'settings_menu_auth': 'Autenticazione: {method}',
+        'settings_enter_ffmpeg': 'Eseguibile o cartella di ffmpeg (vuoto = cerca nel PATH): ',
+        'auth_title': 'Autenticazione (siti premium)',
+        'auth_method': 'Metodo:',
+        'auth_none': 'Nessuna',
+        'auth_browser': 'Cookie dal browser',
+        'auth_cookies_file': 'File dei cookie (cookies.txt)',
+        'auth_password': 'Nome utente e password',
+        'auth_browser_label': 'Browser:',
+        'auth_browser_hint': 'Accedi al sito con il browser, poi chiudilo prima di scaricare. Su Windows i cookie di Chrome/Edge spesso non sono leggibili: si consiglia Firefox.',
+        'auth_cookies_file_label': 'File dei cookie:',
+        'auth_select_cookies': 'Seleziona il file dei cookie',
+        'auth_enter_cookies_file': 'Percorso del file dei cookie (formato Netscape): ',
+        'auth_username': 'Nome utente:',
+        'auth_password_label': 'Password (non salvata):',
+        'auth_password_prompt': 'Password per {username} (non salvata): ',
     },
     'es': {
         'app_name': 'Video Downloader',
@@ -683,6 +801,12 @@ Ayuda de Video Downloader
 
 8. Patrocinador:
    - Apoye el proyecto con PayPal o Monero (código QR)
+
+9. Configuración:
+   - Ubicación de ffmpeg, si ffmpeg no está en el PATH
+   - Preferir vídeo H.264 para la máxima compatibilidad
+   - Autenticación para sitios premium: cookies del navegador, archivo de
+     cookies o usuario y contraseña (la contraseña nunca se guarda)
         ''',
         'usage_title': 'Guía de Uso',
         'usage_content': '''
@@ -748,6 +872,20 @@ Ayuda de Video Downloader
 10. Patrocinador:
    - Apoye el proyecto con PayPal o Monero
    - La GUI muestra un código QR con la dirección Monero
+
+11. Programas externos:
+   - Node.js (o Deno): necesario para descargar de YouTube
+   - ffmpeg: necesario para calidades superiores a 360p en YouTube y para
+     cualquier conversión de formato (winget install Gyan.FFmpeg)
+   - Si ffmpeg no está en el PATH, indique su ubicación en la configuración
+
+12. Sitios premium y vídeos privados:
+   - Elija el método de autenticación en la configuración
+   - Cookies del navegador: inicie sesión primero en el sitio con el
+     navegador y ciérrelo antes de descargar (se recomienda Firefox)
+   - Archivo de cookies: exporte un archivo cookies.txt (formato Netscape)
+   - Usuario y contraseña: la contraseña se pide en cada sesión y nunca
+     se guarda
         ''',
         'troubleshooting_title': 'Solución de Problemas',
         'troubleshooting_content': '''
@@ -761,9 +899,10 @@ Problemas comunes y soluciones:
    - El motivo de cada fallo se muestra en el historial de descargas
 
 2. YouTube: "Requested format is not available":
-   - yt-dlp necesita un runtime de JavaScript (Deno) para leer todos los
+   - yt-dlp necesita un runtime de JavaScript para leer todos los
      formatos de YouTube
-   - Instale Deno, o pruebe otra calidad
+   - Instale Node.js (https://nodejs.org) o Deno y reinicie la aplicación
+   - Actualice yt-dlp: py -3.13 -m pip install --upgrade "yt-dlp[default]"
 
 3. Solo se descarga un video de una lista de reproducción:
    - Active la opción de lista antes de iniciar la descarga
@@ -789,6 +928,16 @@ Problemas comunes y soluciones:
 8. Errores de permisos:
    - Asegúrese de tener permisos de escritura en el directorio de descarga
    - Pruebe a ejecutar como administrador (Windows) o con sudo (Linux/Mac)
+
+9. Calidad baja o el archivo no se convierte:
+   - ffmpeg no está instalado o no se encuentra
+   - Instálelo (winget install Gyan.FFmpeg) o indique su ubicación en la
+     configuración y reinicie la aplicación
+
+10. Vídeos premium, privados o con restricción de edad:
+   - Configure la autenticación en la configuración
+   - "Could not copy Chrome cookie database": cierre el navegador, o use
+     Firefox o un archivo de cookies
 
 Para más ayuda:
 - Email: nsfr750@yandex.com
@@ -886,6 +1035,34 @@ Monero: Ver el código QR en el diálogo de patrocinador
         'history_col_url': 'URL',
         'history_status_completed': 'Completado',
         'history_status_failed': 'Fallido',
+        'settings_download_options': 'Opciones de descarga',
+        'settings_ffmpeg_location': 'Ubicación de ffmpeg (vacío = buscar en el PATH):',
+        'settings_ffmpeg_found': 'ffmpeg: encontrado',
+        'settings_ffmpeg_not_found': 'ffmpeg: no encontrado (conversiones y calidades altas no disponibles)',
+        'settings_select_ffmpeg': 'Seleccione el ejecutable de ffmpeg',
+        'settings_clear': 'Borrar',
+        'settings_prefer_h264': 'Preferir vídeo H.264 (más compatible, máx. 1080p en YouTube)',
+        'settings_saved': 'Configuración guardada.',
+        'settings_path_default': '(PATH)',
+        'settings_path_not_found': 'Archivo o carpeta no encontrados: {path}',
+        'settings_menu_ffmpeg': 'Ubicación de ffmpeg: {location}',
+        'settings_menu_h264': 'Preferir H.264: {value}',
+        'settings_menu_auth': 'Autenticación: {method}',
+        'settings_enter_ffmpeg': 'Ejecutable o carpeta de ffmpeg (vacío = buscar en el PATH): ',
+        'auth_title': 'Autenticación (sitios premium)',
+        'auth_method': 'Método:',
+        'auth_none': 'Ninguna',
+        'auth_browser': 'Cookies del navegador',
+        'auth_cookies_file': 'Archivo de cookies (cookies.txt)',
+        'auth_password': 'Usuario y contraseña',
+        'auth_browser_label': 'Navegador:',
+        'auth_browser_hint': 'Inicie sesión en el sitio con el navegador y ciérrelo antes de descargar. En Windows las cookies de Chrome/Edge a menudo no se pueden leer: se recomienda Firefox.',
+        'auth_cookies_file_label': 'Archivo de cookies:',
+        'auth_select_cookies': 'Seleccione el archivo de cookies',
+        'auth_enter_cookies_file': 'Ruta del archivo de cookies (formato Netscape): ',
+        'auth_username': 'Usuario:',
+        'auth_password_label': 'Contraseña (no se guarda):',
+        'auth_password_prompt': 'Contraseña de {username} (no se guarda): ',
     },
     'fr': {
         'app_name': 'Video Downloader',
@@ -978,6 +1155,13 @@ Aide Video Downloader
 
 8. Sponsor:
    - Soutenez le projet avec PayPal ou Monero (code QR)
+
+9. Paramètres:
+   - Emplacement de ffmpeg, s'il n'est pas dans le PATH
+   - Préférer la vidéo H.264 pour une compatibilité maximale
+   - Authentification pour les sites premium : cookies du navigateur,
+     fichier de cookies ou nom d'utilisateur et mot de passe (le mot de
+     passe n'est jamais enregistré)
         ''',
         'usage_title': "Guide d'Utilisation",
         'usage_content': '''
@@ -1046,6 +1230,21 @@ Aide Video Downloader
 10. Sponsor:
    - Soutenez le projet avec PayPal ou Monero
    - La GUI affiche un code QR pour l'adresse Monero
+
+11. Programmes externes:
+   - Node.js (ou Deno) : nécessaire pour télécharger depuis YouTube
+   - ffmpeg : nécessaire pour les qualités supérieures à 360p sur YouTube
+     et pour toute conversion de format (winget install Gyan.FFmpeg)
+   - Si ffmpeg n'est pas dans le PATH, indiquez son emplacement dans les
+     paramètres
+
+12. Sites premium et vidéos privées:
+   - Choisissez la méthode d'authentification dans les paramètres
+   - Cookies du navigateur : connectez-vous d'abord au site avec le
+     navigateur, puis fermez-le avant de télécharger (Firefox recommandé)
+   - Fichier de cookies : exportez un fichier cookies.txt (format Netscape)
+   - Nom d'utilisateur et mot de passe : le mot de passe est demandé à
+     chaque session et n'est jamais enregistré
         ''',
         'troubleshooting_title': 'Dépannage',
         'troubleshooting_content': '''
@@ -1060,9 +1259,11 @@ Problèmes courants et solutions:
      téléchargements
 
 2. YouTube: "Requested format is not available":
-   - yt-dlp a besoin d'un runtime JavaScript (Deno) pour lire tous les
+   - yt-dlp a besoin d'un runtime JavaScript pour lire tous les
      formats de YouTube
-   - Installez Deno, ou essayez une autre qualité
+   - Installez Node.js (https://nodejs.org) ou Deno et redémarrez
+     l'application
+   - Mettez à jour yt-dlp : py -3.13 -m pip install --upgrade "yt-dlp[default]"
 
 3. Une seule vidéo d'une playlist est téléchargée:
    - Activez l'option playlist avant de lancer le téléchargement
@@ -1090,6 +1291,16 @@ Problèmes courants et solutions:
      téléchargement
    - Essayez d'exécuter en tant qu'administrateur (Windows) ou avec sudo
      (Linux/Mac)
+
+9. Qualité basse ou fichier non converti:
+   - ffmpeg n'est pas installé ou introuvable
+   - Installez-le (winget install Gyan.FFmpeg) ou indiquez son emplacement
+     dans les paramètres, puis redémarrez l'application
+
+10. Vidéos premium, privées ou soumises à une limite d'âge:
+   - Configurez l'authentification dans les paramètres
+   - "Could not copy Chrome cookie database" : fermez le navigateur, ou
+     utilisez Firefox ou un fichier de cookies
 
 Pour plus d'aide:
 - Email: nsfr750@yandex.com
@@ -1187,6 +1398,34 @@ Merci pour votre soutien!
         'history_col_url': 'URL',
         'history_status_completed': 'Terminé',
         'history_status_failed': 'Échoué',
+        'settings_download_options': 'Options de téléchargement',
+        'settings_ffmpeg_location': 'Emplacement de ffmpeg (vide = chercher dans le PATH) :',
+        'settings_ffmpeg_found': 'ffmpeg : trouvé',
+        'settings_ffmpeg_not_found': 'ffmpeg : introuvable (conversions et hautes qualités indisponibles)',
+        'settings_select_ffmpeg': "Sélectionnez l'exécutable ffmpeg",
+        'settings_clear': 'Effacer',
+        'settings_prefer_h264': 'Préférer la vidéo H.264 (plus compatible, max 1080p sur YouTube)',
+        'settings_saved': 'Paramètres enregistrés.',
+        'settings_path_default': '(PATH)',
+        'settings_path_not_found': 'Fichier ou dossier introuvable : {path}',
+        'settings_menu_ffmpeg': 'Emplacement de ffmpeg : {location}',
+        'settings_menu_h264': 'Préférer H.264 : {value}',
+        'settings_menu_auth': 'Authentification : {method}',
+        'settings_enter_ffmpeg': 'Exécutable ou dossier de ffmpeg (vide = chercher dans le PATH) : ',
+        'auth_title': 'Authentification (sites premium)',
+        'auth_method': 'Méthode :',
+        'auth_none': 'Aucune',
+        'auth_browser': 'Cookies du navigateur',
+        'auth_cookies_file': 'Fichier de cookies (cookies.txt)',
+        'auth_password': "Nom d'utilisateur et mot de passe",
+        'auth_browser_label': 'Navigateur :',
+        'auth_browser_hint': 'Connectez-vous au site avec le navigateur, puis fermez-le avant de télécharger. Sous Windows, les cookies de Chrome/Edge sont souvent illisibles : Firefox est recommandé.',
+        'auth_cookies_file_label': 'Fichier de cookies :',
+        'auth_select_cookies': 'Sélectionnez le fichier de cookies',
+        'auth_enter_cookies_file': 'Chemin du fichier de cookies (format Netscape) : ',
+        'auth_username': "Nom d'utilisateur :",
+        'auth_password_label': 'Mot de passe (non enregistré) :',
+        'auth_password_prompt': 'Mot de passe pour {username} (non enregistré) : ',
     },
     'de': {
         'app_name': 'Video Downloader',
@@ -1279,6 +1518,13 @@ Video Downloader Hilfe
 
 8. Sponsor:
    - Unterstützen Sie das Projekt mit PayPal oder Monero (QR-Code)
+
+9. Einstellungen:
+   - ffmpeg-Pfad, falls ffmpeg nicht im PATH ist
+   - H.264-Video für maximale Kompatibilität bevorzugen
+   - Authentifizierung für Premium-Seiten: Cookies aus dem Browser,
+     Cookie-Datei oder Benutzername und Passwort (das Passwort wird nie
+     gespeichert)
         ''',
         'usage_title': 'Bedienungsanleitung',
         'usage_content': '''
@@ -1345,6 +1591,21 @@ Video Downloader Hilfe
 10. Sponsor:
    - Unterstützen Sie das Projekt mit PayPal oder Monero
    - Die GUI zeigt einen QR-Code für die Monero-Adresse
+
+11. Externe Programme:
+   - Node.js (oder Deno): erforderlich für Downloads von YouTube
+   - ffmpeg: erforderlich für Qualitäten über 360p auf YouTube und für
+     jede Formatkonvertierung (winget install Gyan.FFmpeg)
+   - Wenn ffmpeg nicht im PATH ist, geben Sie den Pfad in den
+     Einstellungen an
+
+12. Premium-Seiten und private Videos:
+   - Wählen Sie die Authentifizierungsmethode in den Einstellungen
+   - Cookies aus dem Browser: Melden Sie sich zuerst im Browser bei der
+     Seite an und schließen Sie ihn vor dem Download (Firefox empfohlen)
+   - Cookie-Datei: Exportieren Sie eine cookies.txt (Netscape-Format)
+   - Benutzername und Passwort: Das Passwort wird in jeder Sitzung
+     abgefragt und nie gespeichert
         ''',
         'troubleshooting_title': 'Fehlerbehebung',
         'troubleshooting_content': '''
@@ -1358,9 +1619,11 @@ Häufige Probleme und Lösungen:
    - Der Grund jedes Fehlers steht im Download-Verlauf
 
 2. YouTube: "Requested format is not available":
-   - yt-dlp benötigt eine JavaScript-Laufzeit (Deno), um alle
+   - yt-dlp benötigt eine JavaScript-Laufzeit, um alle
      YouTube-Formate zu lesen
-   - Installieren Sie Deno oder versuchen Sie eine andere Qualität
+   - Installieren Sie Node.js (https://nodejs.org) oder Deno und starten
+     Sie die Anwendung neu
+   - Aktualisieren Sie yt-dlp: py -3.13 -m pip install --upgrade "yt-dlp[default]"
 
 3. Nur ein Video einer Playlist wird heruntergeladen:
    - Aktivieren Sie die Playlist-Option, bevor Sie den Download starten
@@ -1387,6 +1650,16 @@ Häufige Probleme und Lösungen:
    - Stellen Sie sicher, dass Sie Schreibrechte im Download-Verzeichnis haben
    - Führen Sie die Anwendung als Administrator (Windows) oder mit sudo
      (Linux/Mac) aus
+
+9. Niedrige Qualität oder Datei nicht konvertiert:
+   - ffmpeg ist nicht installiert oder wird nicht gefunden
+   - Installieren Sie es (winget install Gyan.FFmpeg) oder geben Sie den
+     Pfad in den Einstellungen an und starten Sie die Anwendung neu
+
+10. Premium-, private oder altersbeschränkte Videos:
+   - Konfigurieren Sie die Authentifizierung in den Einstellungen
+   - "Could not copy Chrome cookie database": Schließen Sie den Browser
+     oder verwenden Sie Firefox oder eine Cookie-Datei
 
 Weitere Hilfe:
 - Email: nsfr750@yandex.com
@@ -1484,5 +1757,33 @@ Vielen Dank für Ihre Unterstützung!
         'history_col_url': 'URL',
         'history_status_completed': 'Abgeschlossen',
         'history_status_failed': 'Fehlgeschlagen',
+        'settings_download_options': 'Download-Optionen',
+        'settings_ffmpeg_location': 'ffmpeg-Pfad (leer = im PATH suchen):',
+        'settings_ffmpeg_found': 'ffmpeg: gefunden',
+        'settings_ffmpeg_not_found': 'ffmpeg: nicht gefunden (Konvertierungen und hohe Qualitäten nicht verfügbar)',
+        'settings_select_ffmpeg': 'ffmpeg-Programmdatei auswählen',
+        'settings_clear': 'Leeren',
+        'settings_prefer_h264': 'H.264-Video bevorzugen (am kompatibelsten, max. 1080p auf YouTube)',
+        'settings_saved': 'Einstellungen gespeichert.',
+        'settings_path_default': '(PATH)',
+        'settings_path_not_found': 'Datei oder Ordner nicht gefunden: {path}',
+        'settings_menu_ffmpeg': 'ffmpeg-Pfad: {location}',
+        'settings_menu_h264': 'H.264 bevorzugen: {value}',
+        'settings_menu_auth': 'Authentifizierung: {method}',
+        'settings_enter_ffmpeg': 'ffmpeg-Programmdatei oder -Ordner (leer = im PATH suchen): ',
+        'auth_title': 'Authentifizierung (Premium-Seiten)',
+        'auth_method': 'Methode:',
+        'auth_none': 'Keine',
+        'auth_browser': 'Cookies aus dem Browser',
+        'auth_cookies_file': 'Cookie-Datei (cookies.txt)',
+        'auth_password': 'Benutzername und Passwort',
+        'auth_browser_label': 'Browser:',
+        'auth_browser_hint': 'Melden Sie sich im Browser bei der Seite an und schließen Sie ihn vor dem Download. Unter Windows sind die Cookies von Chrome/Edge oft nicht lesbar: Firefox wird empfohlen.',
+        'auth_cookies_file_label': 'Cookie-Datei:',
+        'auth_select_cookies': 'Cookie-Datei auswählen',
+        'auth_enter_cookies_file': 'Pfad der Cookie-Datei (Netscape-Format): ',
+        'auth_username': 'Benutzername:',
+        'auth_password_label': 'Passwort (wird nicht gespeichert):',
+        'auth_password_prompt': 'Passwort für {username} (wird nicht gespeichert): ',
     }
 }

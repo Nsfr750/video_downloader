@@ -1,0 +1,24 @@
+# Code owners of Video Downloader
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# The owners are requested automatically as reviewers of the pull requests
+# changing the matching files. The last matching pattern takes precedence.
+
+# Default owner of every file
+*                       @Nsfr750
+
+# Download core, settings and authentication (credentials handling)
+/download_core.py       @Nsfr750
+/settings.py            @Nsfr750
+
+# GUI
+/ui/                    @Nsfr750
+
+# Translations
+/lang/                  @Nsfr750
+
+# Security policy, dependencies and repository configuration
+/SECURITY.md            @Nsfr750
+/requirements.txt       @Nsfr750
+/pyproject.toml         @Nsfr750
+/.github/               @Nsfr750

@@ -52,6 +52,15 @@ When using Video Downloader:
 - Be cautious when downloading videos from unknown websites
 - Review the URLs before downloading
 
+## Credentials and Cookies
+
+The authentication for premium sites handles sensitive data:
+
+- **Password**: kept in memory for the current session only; it is never written to `data/settings.json`, to the logs or to the download history
+- **Cookies from browser**: read by yt-dlp from the browser profile at every download; they are not copied by the application
+- **Cookies file**: only its path is saved. A cookies file gives access to your accounts: keep it private, never share it and delete it when no longer needed
+- **data/settings.json**: contains the username and the cookies file path; the `data/` folder is excluded from git
+
 ## Dependencies
 
 Video Downloader uses the following main dependencies:

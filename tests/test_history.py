@@ -268,7 +268,7 @@ class TestHistoryMenu:
         """Test that the main menu option shows the history."""
         from menu import Menu
 
-        with patch("builtins.input", side_effect=["7", "", "8"]):
+        with patch("builtins.input", side_effect=["7", "", "9"]):
             Menu().show_main_menu()
 
         assert "No downloads in history." in capsys.readouterr().out

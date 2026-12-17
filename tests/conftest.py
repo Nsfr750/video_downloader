@@ -10,12 +10,21 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 import download_core
 import history
+import settings
 
 
 @pytest.fixture(autouse=True)
 def ffmpeg_installed(monkeypatch):
     """Pretend ffmpeg is installed so the options never depend on the machine."""
-    monkeypatch.setattr(download_core, "ffmpeg_available", lambda: True)
+    monkeypatch.setattr(download_core, "ffmpeg_available", lambda *args: True)
+
+
+@pytest.fixture(autouse=True)
+def isolated_settings(tmp_path, monkeypatch):
+    """Use temporary default settings so tests never touch the real ones."""
+    manager = settings.SettingsManager(str(tmp_path / "settings" / "settings.json"))
+    monkeypatch.setattr(settings, "_settings_manager", manager)
+    return manager
 
 
 @pytest.fixture(autouse=True)

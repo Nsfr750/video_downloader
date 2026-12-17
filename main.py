@@ -7,6 +7,7 @@ Supports both CLI and GUI modes.
 import os
 import sys
 import argparse
+import getpass
 from typing import List, Optional
 import yt_dlp
 from download_core import (
@@ -15,10 +16,12 @@ from download_core import (
     build_ydl_options,
     conversion_needs_missing_ffmpeg,
     download_url,
+    password_required,
 )
 from history import HistoryEntry
 from logger import get_logger
 from lang import get_language_manager, _
+from settings import get_settings
 from version import __version__
 
 COPYRIGHT = "© Copyright 2024-2026 Tuxxle - All rights reserved."
@@ -259,6 +262,12 @@ class VideoDownloader:
         if not urls:
             print(_('no_urls'))
             return
+
+        if password_required():
+            settings = get_settings()
+            settings.password = getpass.getpass(
+                _('auth_password_prompt').format(username=settings.username)
+            )
 
         if conversion_needs_missing_ffmpeg(self.format):
             print(_('ffmpeg_missing_conversion').format(format=self.format.upper()))

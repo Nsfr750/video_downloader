@@ -3,9 +3,11 @@
 This module provides the user interface menu system.
 """
 
+import os
 from typing import Optional
 from logger import get_logger
 from lang import get_language_manager, _
+from settings import AUTH_METHOD_KEYS
 
 
 class Menu:
@@ -29,7 +31,8 @@ class Menu:
             print(f"5. {_('menu_about')}")
             print(f"6. {_('menu_update')}")
             print(f"7. {_('menu_history')}")
-            print(f"8. {_('menu_exit')}")
+            print(f"8. {_('menu_settings')}")
+            print(f"9. {_('menu_exit')}")
             print(f"{'='*50}")
 
             choice = input(_("enter_your_choice")).strip()
@@ -49,6 +52,8 @@ class Menu:
             elif choice == "7":
                 self.history_menu()
             elif choice == "8":
+                self.settings_menu()
+            elif choice == "9":
                 print(f"\n{_('app_name')} - {_('close')}")
                 break
             else:
@@ -113,6 +118,103 @@ class Menu:
         if choice == "1" and is_yes(input(_('history_clear_confirm') + _('yes_no_hint'))):
             history.clear()
             print(f"\n{_('history_cleared')}")
+
+    def settings_menu(self) -> None:
+        """Display the download settings menu (ffmpeg, H.264, authentication)."""
+        from download_core import ffmpeg_available
+        from settings import get_settings, save_settings
+
+        settings = get_settings()
+
+        while True:
+            found = ffmpeg_available(settings.ffmpeg_location)
+            location = settings.ffmpeg_location or _('settings_path_default')
+            status = _('settings_ffmpeg_found') if found else _('settings_ffmpeg_not_found')
+            h264 = _('yes') if settings.prefer_h264 else _('no')
+            method = _(AUTH_METHOD_KEYS[settings.auth_method])
+
+            print(f"\n{'='*50}")
+            print(f"{_('settings_title')}")
+            print(f"{'='*50}")
+            print(f"1. {_('settings_menu_ffmpeg').format(location=location)}")
+            print(f"   {status}")
+            print(f"2. {_('settings_menu_h264').format(value=h264)}")
+            print(f"3. {_('settings_menu_auth').format(method=method)}")
+            print(f"4. {_('back')}")
+            print(f"{'='*50}")
+
+            choice = input(_("enter_your_choice")).strip()
+            if choice == "1":
+                path = input(_('settings_enter_ffmpeg')).strip().strip('"')
+                if path and not ffmpeg_available(path):
+                    print(_('settings_path_not_found').format(path=path))
+                    continue
+                settings.ffmpeg_location = path
+            elif choice == "2":
+                settings.prefer_h264 = not settings.prefer_h264
+            elif choice == "3":
+                self.auth_menu()
+            else:
+                break
+            save_settings()
+            print(_('settings_saved'))
+
+    def auth_menu(self) -> None:
+        """Choose the authentication method for premium sites and its data.
+
+        The password is never asked here nor saved: it is asked before each
+        download session.
+        """
+        from settings import (
+            AUTH_BROWSER,
+            AUTH_COOKIES_FILE,
+            AUTH_METHODS,
+            AUTH_PASSWORD,
+            COOKIE_BROWSERS,
+            get_settings,
+        )
+
+        settings = get_settings()
+
+        print(f"\n{'='*50}")
+        print(f"{_('auth_title')}")
+        print(f"{'='*50}")
+        for i, method in enumerate(AUTH_METHODS, 1):
+            marker = " <--" if method == settings.auth_method else ""
+            print(f"{i}. {_(AUTH_METHOD_KEYS[method])}{marker}")
+        print(f"{'='*50}")
+
+        choice = input(_("enter_your_choice")).strip()
+        if not choice.isdigit() or not 1 <= int(choice) <= len(AUTH_METHODS):
+            print(_("invalid_choice"))
+            return
+        method = AUTH_METHODS[int(choice) - 1]
+
+        if method == AUTH_BROWSER:
+            print(_('auth_browser_hint'))
+            for i, browser in enumerate(COOKIE_BROWSERS, 1):
+                print(f"{i}. {browser.capitalize()}")
+            browser = input(_("enter_your_choice")).strip()
+            if not browser.isdigit() or not 1 <= int(browser) <= len(COOKIE_BROWSERS):
+                print(_("invalid_choice"))
+                return
+            settings.cookies_browser = COOKIE_BROWSERS[int(browser) - 1]
+        elif method == AUTH_COOKIES_FILE:
+            path = input(_('auth_enter_cookies_file')).strip().strip('"')
+            if not os.path.isfile(path):
+                print(_('settings_path_not_found').format(path=path))
+                return
+            settings.cookies_file = path
+        elif method == AUTH_PASSWORD:
+            username = input(_('auth_username') + " ").strip()
+            if not username:
+                print(_("invalid_choice"))
+                return
+            if username != settings.username:
+                settings.password = ""
+            settings.username = username
+
+        settings.auth_method = method
 
     def view_logs_menu(self) -> None:
         """Display the logs viewing menu."""

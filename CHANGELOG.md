@@ -5,6 +5,30 @@ All notable changes to Video Downloader will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Persistent settings in `data/settings.json` (`settings.py`), editable from the Settings tab (GUI) and the new Settings menu (CLI)
+- Authentication for premium sites: cookies from the browser, cookies file (Netscape `cookies.txt`) or username and password; the password is asked once per session and never saved
+- ffmpeg location setting, for an ffmpeg that is not in the `PATH`, with "found / not found" status
+- "Prefer H.264" setting for auto, MP4 and MKV: most compatible video instead of AV1/VP9 (max 1080p on YouTube)
+- Node.js, ffmpeg, settings and authentication in the translated help, usage guide and troubleshooting texts
+- Tests for settings, ffmpeg location, H.264 preference, authentication, CLI settings menu and GUI settings panel
+- `docs/TROUBLESHOOTING.md`: troubleshooting guide (download, quality/conversion, authentication and application problems)
+- `tests/README.md`: how to run and write the tests
+- `.github/CODEOWNERS` and `.github/FUNDING.yml` (sponsor button with PayPal)
+
+### Changed
+
+- CLI main menu: "Settings" is option 8, "Exit" is now option 9
+- The GUI Settings tab scrolls, so it stays usable in small windows
+- Troubleshooting: Node.js (or Deno) is suggested for "Requested format is not available"
+
+### Fixed
+
+- PyInstaller build: `yt_dlp_ejs` (YouTube challenge solver and its `.js` files) is explicitly collected
+
 ## [1.2.0] - 2026-12-17
 
 ### Added
