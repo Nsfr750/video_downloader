@@ -9,6 +9,7 @@ import pytest
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from download_core import conversion_options
 from lang import get_language_manager
 from lang.translations import TRANSLATIONS
 from main import VideoDownloader
@@ -122,7 +123,7 @@ class TestQualitySelection:
         downloader.quality = "4320p"
 
         downloader.download_video("https://youtube.com/test")
-        assert _ydl_options(mock_ydl)["format"] == "best"
+        assert _ydl_options(mock_ydl)["format"] == VideoDownloader.QUALITY_OPTIONS["best"]
 
 
 class TestFormatSelection:
@@ -178,7 +179,9 @@ class TestFormatSelection:
         downloader.format = output_format
 
         assert downloader.download_video("https://youtube.com/test") is True
-        assert _ydl_options(mock_ydl)["merge_output_format"] == output_format
+        options = _ydl_options(mock_ydl)
+        for key, value in conversion_options(output_format, True).items():
+            assert options[key] == value
 
 
 class TestDownloadMenu:

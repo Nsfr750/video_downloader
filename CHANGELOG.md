@@ -5,9 +5,31 @@ All notable changes to Video Downloader will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-17
+
+### Added
+
+- ffmpeg detection: the quality and conversion options adapt to whether ffmpeg is installed
+- Tests for format conversion, JavaScript runtimes and the no-ffmpeg fallback
+
+### Fixed
+
+- YouTube downloads failing with "Requested format is not available": Node.js is now enabled as JavaScript runtime for the YouTube challenges (yt-dlp enables only deno by default)
+- "best" quality now merges the best video and audio streams when ffmpeg is installed; without ffmpeg only pre-merged formats are requested
+- GUI dark theme unreadable on Windows 10 (white text on white background): Fusion style and full dark stylesheet
+- Format conversion did not work: MP3/M4A/WAV now extract the audio track (only the audio stream is downloaded), MP4/WEBM merge into their container preferring compatible streams, MKV is remuxed and AVI is merged into MKV then re-encoded (Xvid + MP3)
+- Warning in CLI and GUI (all languages) when a conversion is requested but ffmpeg is not installed; audio formats then fall back to the native M4A stream
+
+### Changed
+
+- Requires `yt-dlp[default]>=2026.12.6` (includes the `yt-dlp-ejs` challenge solver)
+- Node.js (or deno) is required to download from YouTube; ffmpeg is recommended for high qualities and required for conversions
+- An audio output format (MP3/M4A/WAV) downloads only the audio stream, whatever the selected quality
+
 ## [1.1.0] - 2026-11-18
 
 ### Added
+
 - QR code for Monero donations in sponsor dialog
 - Python 3.13 support with pyproject.toml configuration
 - .python-version file for pyenv
@@ -25,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests for quality/format selection, update check, sponsor QR code, playlists and download history
 
 ### Changed
+
 - Improved update check logic to properly handle version comparison
 - Updated sponsor dialog to display QR code instead of text address
 - Better error handling for GitHub API 404 errors
@@ -35,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CLI main menu: "Download History" is option 7, "Exit" is now option 8
 
 ### Fixed
+
 - Update system now correctly shows "latest version" message when no update is available
 - Fixed syntax error in main_window.py
 - All GUI text now properly translates when language is changed
@@ -42,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] - 2026-09-12
 
 ### Added
+
 - Initial release
 - Video download functionality using yt-dlp
 - Multi-URL support

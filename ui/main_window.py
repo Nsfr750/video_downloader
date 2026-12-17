@@ -19,6 +19,7 @@ from download_core import (
     FORMAT_OPTIONS,
     QUALITY_OPTIONS,
     build_ydl_options,
+    conversion_needs_missing_ffmpeg,
     download_url,
 )
 from history import get_history
@@ -712,6 +713,11 @@ class MainWindow(QMainWindow):
         self.download_button.setEnabled(False)
         self.status_text.clear()
         self.progress_bar.setValue(0)
+
+        if conversion_needs_missing_ffmpeg(self.format):
+            message = _('ffmpeg_missing_conversion').format(format=self.format.upper())
+            self.status_text.append(message)
+            QMessageBox.warning(self, _('warning'), message)
 
         self.status_text.append(_('ui_download_started').format(count=len(self.urls)))
 

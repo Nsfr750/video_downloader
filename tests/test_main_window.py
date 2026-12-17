@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QLabel
 
+from download_core import conversion_options
 from lang.translations import TRANSLATIONS
 from main import VideoDownloader
 from ui import main_window
@@ -185,7 +186,8 @@ class TestDownloadThread:
         """Test that the selected output format reaches yt-dlp."""
         options = self._run("best", output_format)
 
-        assert options["merge_output_format"] == output_format
+        for key, value in conversion_options(output_format, True).items():
+            assert options[key] == value
 
     def test_finished_signal_counts_results(self, app):
         """Test that successful and failed downloads are counted."""

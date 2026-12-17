@@ -3,6 +3,6 @@
 A Python application for downloading videos from the internet using yt-dlp.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 __author__ = "Nsfr750"
 __copyright__ = "© Copyright 2024-2026 Tuxxle - All rights reserved."

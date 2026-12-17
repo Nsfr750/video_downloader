@@ -5,14 +5,16 @@ quality/format options, playlist handling and download history recording.
 """
 
 import os
+import shutil
 from typing import Any, Callable, Dict, List, Optional
 
 from history import STATUS_FAILED, HistoryEntry, get_history
 from logger import get_logger
 
-# Quality options mapping
+# Quality options mapping, used when ffmpeg can merge separate video and audio
+# streams (YouTube serves its higher qualities only as separate streams)
 QUALITY_OPTIONS = {
-    "best": "best",
+    "best": "bestvideo*+bestaudio/best",
     "worst": "worst",
     "1080p": "bestvideo[height<=1080]+bestaudio/best[height<=1080]",
     "720p": "bestvideo[height<=720]+bestaudio/best[height<=720]",
@@ -20,6 +22,23 @@ QUALITY_OPTIONS = {
     "360p": "bestvideo[height<=360]+bestaudio/best[height<=360]",
     "audio": "bestaudio/best",
 }
+
+# Quality options without ffmpeg: only formats that already contain both video
+# and audio can be used, falling back to the best one when no format matches
+QUALITY_OPTIONS_NO_FFMPEG = {
+    "best": "best",
+    "worst": "worst",
+    "1080p": "best[height<=1080]/best",
+    "720p": "best[height<=720]/best",
+    "480p": "best[height<=480]/best",
+    "360p": "best[height<=360]/best",
+    "audio": "bestaudio/best",
+}
+
+# JavaScript runtimes yt-dlp may use to solve the YouTube challenges; without
+# one YouTube hides most formats ("Requested format is not available").
+# yt-dlp enables only deno by default, Node.js is far more common on Windows.
+JS_RUNTIMES: Dict[str, Dict[str, Any]] = {"deno": {}, "node": {}}
 
 # Format options mapping
 FORMAT_OPTIONS = {
@@ -33,6 +52,19 @@ FORMAT_OPTIONS = {
     "wav": "wav",  # Audio only
 }
 
+# Output formats obtained by extracting the audio track
+AUDIO_FORMATS = ("mp3", "m4a", "wav")
+
+# Output formats keeping the video
+VIDEO_FORMATS = ("mp4", "webm", "mkv", "avi")
+
+# Audio selector preferring m4a, playable everywhere and needing no conversion
+AUDIO_M4A_SELECTOR = "bestaudio[ext=m4a]/bestaudio/best"
+
+# Container preferred when choosing the streams of a video format, so that they
+# can be merged without re-encoding (resolution and fps still come first)
+PREFERRED_EXT_SORT = {"mp4": "ext:mp4:m4a", "webm": "ext:webm:webm"}
+
 # Output file name of a single video
 VIDEO_TEMPLATE = "%(title)s.%(ext)s"
 
@@ -41,6 +73,98 @@ VIDEO_TEMPLATE = "%(title)s.%(ext)s"
 PLAYLIST_TEMPLATE = os.path.join(
     "%(playlist_title|)s", "%(playlist_index&{:03d} - |)s%(title)s.%(ext)s"
 )
+
+
+def ffmpeg_available() -> bool:
+    """Tell whether ffmpeg is installed and can be found in the PATH.
+
+    Returns:
+        True if the ffmpeg executable is available, False otherwise
+    """
+    return shutil.which("ffmpeg") is not None
+
+
+def format_selector(
+    quality: str, has_ffmpeg: Optional[bool] = None, output_format: str = "auto"
+) -> str:
+    """Get the yt-dlp format selector of a quality.
+
+    An audio output format always selects an audio stream, whatever the
+    quality, since the video would be thrown away by the conversion.
+
+    Args:
+        quality: Video quality (best, worst, 1080p, 720p, 480p, 360p, audio)
+        has_ffmpeg: Whether ffmpeg is available; detected when None
+        output_format: Output format (auto, mp4, webm, mkv, avi, mp3, m4a, wav)
+
+    Returns:
+        yt-dlp format selector string
+    """
+    if has_ffmpeg is None:
+        has_ffmpeg = ffmpeg_available()
+    if output_format in AUDIO_FORMATS:
+        if output_format == "m4a" or not has_ffmpeg:
+            return AUDIO_M4A_SELECTOR
+        return QUALITY_OPTIONS["audio"]
+    options = QUALITY_OPTIONS if has_ffmpeg else QUALITY_OPTIONS_NO_FFMPEG
+    return options.get(quality, options["best"])
+
+
+def conversion_options(output_format: str, has_ffmpeg: bool) -> Dict[str, Any]:
+    """Build the yt-dlp options converting a download to an output format.
+
+    Audio formats extract the audio track; video formats merge the streams
+    into the wanted container and convert files downloaded in another one.
+    AVI cannot hold the YouTube codecs, so the streams are merged into MKV
+    and then re-encoded to AVI.
+
+    Args:
+        output_format: Output format (auto, mp4, webm, mkv, avi, mp3, m4a, wav)
+        has_ffmpeg: Whether ffmpeg is available (every conversion needs it)
+
+    Returns:
+        Options to add to the yt-dlp options, empty when nothing to convert
+    """
+    if output_format in AUDIO_FORMATS:
+        if not has_ffmpeg:
+            return {}
+        return {
+            "postprocessors": [
+                {
+                    "key": "FFmpegExtractAudio",
+                    "preferredcodec": output_format,
+                    "preferredquality": "0",
+                }
+            ]
+        }
+
+    if output_format not in VIDEO_FORMATS:
+        return {}
+
+    options: Dict[str, Any] = {
+        "merge_output_format": "mkv" if output_format == "avi" else output_format
+    }
+    if output_format in PREFERRED_EXT_SORT:
+        options["format_sort"] = ["res", "fps", PREFERRED_EXT_SORT[output_format]]
+    if has_ffmpeg:
+        # MKV holds any codec: a remux (stream copy) is enough
+        key = "FFmpegVideoRemuxer" if output_format == "mkv" else "FFmpegVideoConvertor"
+        options["postprocessors"] = [{"key": key, "preferedformat": output_format}]
+    return options
+
+
+def conversion_needs_missing_ffmpeg(output_format: str) -> bool:
+    """Tell whether an output format cannot be produced because ffmpeg is missing.
+
+    Args:
+        output_format: Output format (auto, mp4, webm, mkv, avi, mp3, m4a, wav)
+
+    Returns:
+        True if a conversion is requested and ffmpeg is not installed
+    """
+    return output_format in FORMAT_OPTIONS and output_format != "auto" and not (
+        ffmpeg_available()
+    )
 
 
 def build_ydl_options(
@@ -65,9 +189,16 @@ def build_ydl_options(
         Options dictionary for yt_dlp.YoutubeDL
     """
     template = PLAYLIST_TEMPLATE if playlist else VIDEO_TEMPLATE
+    has_ffmpeg = ffmpeg_available()
+    if not has_ffmpeg:
+        get_logger().warning(
+            "ffmpeg not found: only pre-merged formats can be downloaded "
+            "(lower quality on YouTube)"
+        )
     options: Dict[str, Any] = {
-        "format": QUALITY_OPTIONS.get(quality, "best"),
+        "format": format_selector(quality, has_ffmpeg, output_format),
         "outtmpl": os.path.join(download_dir, template),
+        "js_runtimes": {name: dict(config) for name, config in JS_RUNTIMES.items()},
         "quiet": quiet,
         "no_warnings": quiet,
         "noplaylist": not playlist,
@@ -79,8 +210,11 @@ def build_ydl_options(
         options["ignoreerrors"] = True
 
     # Add format conversion if specified
-    if output_format != "auto":
-        options["merge_output_format"] = FORMAT_OPTIONS.get(output_format)
+    if output_format != "auto" and not has_ffmpeg:
+        get_logger().warning(
+            f"ffmpeg not found: the download cannot be converted to {output_format}"
+        )
+    options.update(conversion_options(output_format, has_ffmpeg))
 
     return options
 

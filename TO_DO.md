@@ -30,4 +30,13 @@
 - [x] Fix GUI translations for all hardcoded text
 - [x] Add playlist support
 - [x] Add download history
+- [x] Fix dark theme on Windows 10 (Fusion style + dark stylesheet)
+- [x] Fix YouTube downloads (Node.js JavaScript runtime, yt-dlp-ejs, yt-dlp 2026.12.6)
+- [x] Fix format conversion (audio extraction, video merge/remux/convert)
+- [x] Warn when ffmpeg is missing for a conversion
+- [x] Release 1.2.0
 - [ ] Add authentication for premium sites
+- [ ] Bundle `yt_dlp_ejs` data files in the PyInstaller build (`COLLECT_ALL` in build.conf)
+- [ ] Option to prefer H.264 for MP4 (compatibility with older players instead of AV1)
+- [ ] Setting to choose the ffmpeg location when it is not in the PATH
+- [ ] Mention Node.js and ffmpeg in the translated help and troubleshooting texts

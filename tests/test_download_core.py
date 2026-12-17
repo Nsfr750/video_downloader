@@ -11,10 +11,18 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 import yt_dlp
 
+import download_core
 from download_core import (
+    AUDIO_FORMATS,
+    AUDIO_M4A_SELECTOR,
     PLAYLIST_TEMPLATE,
+    QUALITY_OPTIONS,
+    QUALITY_OPTIONS_NO_FFMPEG,
+    VIDEO_FORMATS,
     VIDEO_TEMPLATE,
     build_ydl_options,
+    conversion_needs_missing_ffmpeg,
+    format_selector,
     download_url,
     entries_from_info,
 )
@@ -81,8 +89,29 @@ class TestBuildOptions:
         assert options["noplaylist"] is True
         assert "ignoreerrors" not in options
         assert options["outtmpl"] == os.path.join("downloads", VIDEO_TEMPLATE)
-        assert options["format"] == "best"
+        assert options["format"] == QUALITY_OPTIONS["best"]
         assert "merge_output_format" not in options
+
+    def test_node_js_runtime_enabled(self):
+        """Test that Node.js can solve the YouTube challenges, not only deno."""
+        options = build_ydl_options("downloads")
+
+        assert {"deno", "node"} <= options["js_runtimes"].keys()
+
+    def test_without_ffmpeg_uses_pre_merged_formats(self, monkeypatch):
+        """Test that without ffmpeg no format needing a merge is requested."""
+        monkeypatch.setattr(download_core, "ffmpeg_available", lambda: False)
+
+        for quality in QUALITY_OPTIONS:
+            options = build_ydl_options("downloads", quality)
+            assert options["format"] == QUALITY_OPTIONS_NO_FFMPEG[quality]
+            assert "+" not in options["format"]
+
+    @pytest.mark.parametrize("has_ffmpeg", [True, False])
+    def test_format_selector_unknown_quality(self, has_ffmpeg):
+        """Test that an unknown quality falls back to the best format."""
+        expected = (QUALITY_OPTIONS if has_ffmpeg else QUALITY_OPTIONS_NO_FFMPEG)["best"]
+        assert format_selector("4320p", has_ffmpeg) == expected
 
     def test_playlist_options(self):
         """Test the options used to download an entire playlist."""
@@ -115,6 +144,102 @@ class TestBuildOptions:
             options = build_ydl_options(str(tmp_path), playlist=playlist, quiet=True)
             with yt_dlp.YoutubeDL(options):
                 pass
+
+
+class TestConversion:
+    """Test cases for the conversion to the selected output format."""
+
+    @pytest.mark.parametrize("output_format", AUDIO_FORMATS)
+    def test_audio_formats_extract_audio(self, output_format):
+        """Test that audio formats extract the audio instead of merging."""
+        options = build_ydl_options("downloads", "720p", output_format)
+
+        assert options["postprocessors"] == [
+            {
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": output_format,
+                "preferredquality": "0",
+            }
+        ]
+        assert "merge_output_format" not in options
+        assert "height" not in options["format"]
+        assert options["format"].startswith("bestaudio")
+
+    @pytest.mark.parametrize("output_format", ["mp4", "webm"])
+    def test_video_formats_convert(self, output_format):
+        """Test that mp4/webm merge into their container and convert the rest."""
+        options = build_ydl_options("downloads", "best", output_format)
+
+        assert options["merge_output_format"] == output_format
+        assert options["postprocessors"] == [
+            {"key": "FFmpegVideoConvertor", "preferedformat": output_format}
+        ]
+        assert options["format_sort"][:2] == ["res", "fps"]
+        assert f"ext:{output_format}" in options["format_sort"][2]
+
+    def test_mkv_is_remuxed(self):
+        """Test that mkv, which holds any codec, is remuxed without re-encoding."""
+        options = build_ydl_options("downloads", "best", "mkv")
+
+        assert options["merge_output_format"] == "mkv"
+        assert options["postprocessors"] == [
+            {"key": "FFmpegVideoRemuxer", "preferedformat": "mkv"}
+        ]
+
+    def test_avi_is_merged_into_mkv_then_converted(self):
+        """Test that avi streams are merged into mkv and then re-encoded to avi."""
+        options = build_ydl_options("downloads", "best", "avi")
+
+        assert options["merge_output_format"] == "mkv"
+        assert options["postprocessors"] == [
+            {"key": "FFmpegVideoConvertor", "preferedformat": "avi"}
+        ]
+
+    def test_auto_format_does_not_convert(self):
+        """Test that the auto format adds no conversion."""
+        options = build_ydl_options("downloads")
+
+        assert "postprocessors" not in options
+        assert "format_sort" not in options
+
+    @pytest.mark.parametrize("output_format", [*AUDIO_FORMATS, *VIDEO_FORMATS])
+    def test_without_ffmpeg_no_postprocessor(self, monkeypatch, output_format):
+        """Test that without ffmpeg no conversion that would fail is requested."""
+        monkeypatch.setattr(download_core, "ffmpeg_available", lambda: False)
+
+        options = build_ydl_options("downloads", "best", output_format)
+
+        assert "postprocessors" not in options
+        assert "+" not in options["format"]
+
+    @pytest.mark.parametrize("output_format", AUDIO_FORMATS)
+    def test_without_ffmpeg_audio_prefers_m4a(self, monkeypatch, output_format):
+        """Test that without ffmpeg audio formats download the native m4a."""
+        monkeypatch.setattr(download_core, "ffmpeg_available", lambda: False)
+
+        options = build_ydl_options("downloads", "best", output_format)
+
+        assert options["format"] == AUDIO_M4A_SELECTOR
+
+    def test_m4a_with_ffmpeg_prefers_native_m4a(self):
+        """Test that m4a picks a native m4a stream to avoid re-encoding."""
+        assert format_selector("best", True, "m4a") == AUDIO_M4A_SELECTOR
+
+    @pytest.mark.parametrize("has_ffmpeg", [True, False])
+    def test_conversion_needs_missing_ffmpeg(self, monkeypatch, has_ffmpeg):
+        """Test the detection of conversions impossible without ffmpeg."""
+        monkeypatch.setattr(download_core, "ffmpeg_available", lambda: has_ffmpeg)
+
+        assert conversion_needs_missing_ffmpeg("auto") is False
+        for output_format in (*AUDIO_FORMATS, *VIDEO_FORMATS):
+            assert conversion_needs_missing_ffmpeg(output_format) is not has_ffmpeg
+
+    @pytest.mark.parametrize("output_format", [*AUDIO_FORMATS, *VIDEO_FORMATS])
+    def test_conversion_options_are_accepted_by_ytdlp(self, tmp_path, output_format):
+        """Test that yt-dlp accepts the postprocessors of every format."""
+        options = build_ydl_options(str(tmp_path), "best", output_format, quiet=True)
+        with yt_dlp.YoutubeDL(options):
+            pass
 
 
 class TestOutputTemplate:

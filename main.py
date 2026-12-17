@@ -13,6 +13,7 @@ from download_core import (
     FORMAT_OPTIONS,
     QUALITY_OPTIONS,
     build_ydl_options,
+    conversion_needs_missing_ffmpeg,
     download_url,
 )
 from history import HistoryEntry
@@ -258,6 +259,9 @@ class VideoDownloader:
         if not urls:
             print(_('no_urls'))
             return
+
+        if conversion_needs_missing_ffmpeg(self.format):
+            print(_('ffmpeg_missing_conversion').format(format=self.format.upper()))
 
         print(f"\nDownloading {len(urls)} videos...\n")
 

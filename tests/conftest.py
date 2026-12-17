@@ -8,7 +8,14 @@ import pytest
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+import download_core
 import history
+
+
+@pytest.fixture(autouse=True)
+def ffmpeg_installed(monkeypatch):
+    """Pretend ffmpeg is installed so the options never depend on the machine."""
+    monkeypatch.setattr(download_core, "ffmpeg_available", lambda: True)
 
 
 @pytest.fixture(autouse=True)

@@ -6,7 +6,8 @@ Currently, only the latest version of Video Downloader is supported with securit
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.1.0   | :white_check_mark: |
+| 1.2.0   | :white_check_mark: |
+| 1.1.0   | :x:                |
 | 1.0.0   | :x:                |
 
 ## Reporting a Vulnerability
@@ -15,7 +16,7 @@ If you discover a security vulnerability in Video Downloader, please report it t
 
 ### How to Report
 
-- **Email**: info@tuxxle.org
+- **Email**: <info@tuxxle.org>
 - **Subject**: Security Vulnerability Report - Video Downloader
 
 Please include the following information in your report:
@@ -55,11 +56,20 @@ When using Video Downloader:
 
 Video Downloader uses the following main dependencies:
 
-- **yt-dlp**: For video downloading
+- **yt-dlp** (with the `default` extra): For video downloading
+- **yt-dlp-ejs**: Solver of the YouTube JavaScript challenges (installed with `yt-dlp[default]`)
 - **PySide6**: For the GUI
 - **Wand**: For image processing
+- **qrcode**: For the Monero donation QR code
 
-We regularly update these dependencies to include security patches.
+External programs used at runtime:
+
+- **Node.js** or **deno**: Executes the YouTube challenge solver script. Install it only from the official sources ([nodejs.org](https://nodejs.org), [deno.com](https://deno.com))
+- **ffmpeg**: Merges and converts the downloaded files. Install it from a trusted source (e.g. `winget install Gyan.FFmpeg`)
+
+The application finds these programs through the `PATH`: make sure no untrusted folder in the `PATH` contains an executable named `node`, `deno` or `ffmpeg`.
+
+We regularly update these dependencies to include security patches. New dependency versions are adopted only after they have been published for at least 7 days, to reduce the risk of supply chain attacks. yt-dlp must be kept up to date, since YouTube changes often break older versions.
 
 ## License
 
@@ -67,9 +77,9 @@ This project is licensed under the GNU General Public License v3.0. See the [LIC
 
 ## Contact
 
-- **Security Email**: info@tuxxle.org
+- **Security Email**: <info@tuxxle.org>
 - **Author**: Nsfr750
-- **Website**: https://www.tuxxle.org
-- **GitHub**: https://github.com/Nsfr750
+- **Website**: <https://www.tuxxle.org>
+- **GitHub**: <https://github.com/Nsfr750>
 
 © Copyright 2024-2026 Tuxxle - All rights reserved.
